@@ -170,6 +170,15 @@
         
         if (!appearanceChanged) { return; }
         
+        // mainScreen以外的屏幕（启动和开合时新建的屏幕对象、双屏设备的另一块屏、CarPlay、外接屏）发来的回调，
+        // 只在App所在屏幕的样式真的变了时才处理，免得把宿主自己设的主题名改回浅色、深色主题名
+        // mainScreen的回调照旧处理；单屏设备上非mainScreen的回调只有启动时那一次，样式没变会跳过，与原来只认mainScreen时一致
+        if ((UIScreen *)self != [UIScreen mainScreen] &&
+            [JKAlertThemeManager currentScreen].traitCollection.userInterfaceStyle == [JKAlertThemeManager sharedManager].userInterfaceStyle) {
+            
+            return;
+        }
+        
         [[JKAlertThemeManager sharedManager] traitCollectionDidChangeUserInterfaceStyle];
     }
 }

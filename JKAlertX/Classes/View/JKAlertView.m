@@ -1165,6 +1165,9 @@
     
     CGFloat screenHeight = self.superHeight;
     
+    // 屏幕底边在窗口坐标里的位置，取不到时当作在窗口下方
+    CGFloat screenBottom = CGFLOAT_MAX;
+    
     UIWindow *window = self.window;
     
     if (window) {
@@ -1180,16 +1183,23 @@
             
             // 窗口底边高于屏幕底边时，键盘高度只算与窗口重叠的部分
             // 铺满屏幕的窗口不截，与原来的算法一致（键盘frame可能伸出屏幕外，如iPad接实体键盘时）
-            CGFloat screenBottom = CGRectGetMaxY([window convertRect:screen.bounds fromCoordinateSpace:screen.coordinateSpace]);
+            screenBottom = CGRectGetMaxY([window convertRect:screen.bounds fromCoordinateSpace:screen.coordinateSpace]);
             
             if (screenBottom > screenHeight) {
                 
                 keyboardFrame.size.height = MIN(keyboardFrame.size.height, MAX(0.0, screenHeight - keyboardFrame.origin.y));
+                
+            } else if (screenBottom < screenHeight) {
+                
+                // 窗口伸出屏幕底边时（如iPad窗口模式下把窗口往下拖），伸出去的那段看不见，也不能放弹框
+                // 所以从键盘上沿到窗口底边都算被键盘挡住
+                keyboardFrame.size.height = MAX(0.0, screenHeight - keyboardFrame.origin.y);
             }
         }
     }
     
-    BOOL isHideKeyboard = (keyboardFrame.origin.y >= screenHeight);
+    // 键盘上沿到了窗口底边就算收起；窗口伸出屏幕底边时，到了屏幕底边就算收起
+    BOOL isHideKeyboard = (keyboardFrame.origin.y >= MIN(screenHeight, screenBottom));
     
     _isKeyboardShow = !isHideKeyboard;
     
