@@ -260,7 +260,9 @@ JKAlertXStopTimerBlock JKAlertX_dispatchTimerWithQueue(dispatch_queue_t queue, i
 /// 当前是否横屏
 + (BOOL)isLandscape {
     
-    return [UIScreen mainScreen].bounds.size.width > [UIScreen mainScreen].bounds.size.height;
+    CGRect screenBounds = self.currentScreen.bounds;
+    
+    return screenBounds.size.width > screenBounds.size.height;
 }
 
 /// 当前HomeIndicator高度
@@ -326,6 +328,21 @@ JKAlertXStopTimerBlock JKAlertX_dispatchTimerWithQueue(dispatch_queue_t queue, i
     }
     
     return windowScene.interfaceOrientation;
+}
+
+/// App当前所在的屏幕
++ (UIScreen *)currentScreen {
+    
+    UIWindowScene *windowScene = self.keyWindow.windowScene;
+    
+    if (!windowScene) {
+        
+        windowScene = [self currentWindowScene];
+    }
+    
+    UIScreen *screen = windowScene.screen;
+    
+    return screen ? screen : [UIScreen mainScreen];
 }
 
 /// 当前windowScene的window
@@ -535,7 +552,7 @@ static __weak UIWindow *defaultWindow_ = nil;
         
         alertView.makeMessageAlignment(NSTextAlignmentLeft)
         .makeTitleMessageShouldSelectText(YES)
-        .makePlainWidth([UIScreen mainScreen].bounds.size.width - 30.0)
+        .makePlainWidth(self.currentScreen.bounds.size.width - 30.0)
         .makePlainAutoReduceWidth(YES);
         
         [alertView addAction:[JKAlertAction actionWithTitle:@"Copy" style:(JKAlertActionStyleDefault) handler:^(JKAlertAction *action) {

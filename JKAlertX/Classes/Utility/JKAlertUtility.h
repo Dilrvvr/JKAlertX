@@ -292,7 +292,7 @@ JKAlertXStopTimerBlock JKAlertX_dispatchTimerWithQueue(dispatch_queue_t queue, i
 /// 是否iPad
 @property (class, nonatomic, readonly) BOOL isDeviceiPad;
 
-/// 当前是否横屏
+/// 当前是否横屏：按App当前所在的屏幕（currentScreen）的宽高判断
 @property (class, nonatomic, readonly) BOOL isLandscape;
 
 /// 当前HomeIndicator高度
@@ -304,6 +304,10 @@ JKAlertXStopTimerBlock JKAlertX_dispatchTimerWithQueue(dispatch_queue_t queue, i
 /// 当前界面方向：取 keyWindow 所在场景的方向，取不到时取当前前台场景。
 /// iOS 27 起场景模式下 statusBarOrientation 恒为 UIInterfaceOrientationUnknown，不再使用
 @property (class, nonatomic, readonly) UIInterfaceOrientation currentInterfaceOrientation;
+
+/// App当前所在的屏幕：取 keyWindow 所在场景的屏幕，取不到时取当前前台场景的屏幕，都取不到时取mainScreen。
+/// 双屏设备（如iPhone Duo）上App在内屏时mainScreen仍是外屏，需要屏幕尺寸时应取这里而不是mainScreen
+@property (class, nonatomic, readonly) UIScreen *currentScreen;
 
 /// 获取keyWindow的safeAreaInsets
 @property (class, nonatomic, readonly) UIEdgeInsets safeAreaInset;
