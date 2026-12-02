@@ -170,12 +170,20 @@
         
         if (!appearanceChanged) { return; }
         
-        // mainScreen以外的屏幕（启动和开合时新建的屏幕对象、双屏设备的另一块屏、CarPlay、外接屏）发来的回调，
-        // 只在App所在屏幕的样式真的变了时才处理，免得把宿主自己设的主题名改回浅色、深色主题名
-        // mainScreen的回调照旧处理；单屏设备上非mainScreen的回调只有启动时那一次，样式没变会跳过，与原来只认mainScreen时一致
-        if ((UIScreen *)self != [UIScreen mainScreen] &&
-            [JKAlertThemeManager currentScreen].traitCollection.userInterfaceStyle == [JKAlertThemeManager sharedManager].userInterfaceStyle) {
+        // App所在屏幕的样式已经同步进管理器时，再处理只会把宿主自己设的主题名改回浅色、深色主题名
+        BOOL styleSynced = ([JKAlertThemeManager currentScreen].traitCollection.userInterfaceStyle == [JKAlertThemeManager sharedManager].userInterfaceStyle);
+        
+        if ((UIScreen *)self != [UIScreen mainScreen]) {
             
+            // mainScreen以外的屏幕（启动和开合时新建的屏幕对象、双屏设备的另一块屏、CarPlay、外接屏）发来的回调，只在样式没同步时处理
+            // 单屏设备上非mainScreen的回调（启动时、切换增强对比度时）样式都已同步，会跳过，与原来只认mainScreen时一致
+            if (styleSynced) { return; }
+            
+        } else if (styleSynced &&
+                   ((UIScreen *)self).traitCollection.userInterfaceStyle != previousTraitCollection.userInterfaceStyle) {
+            
+            // mainScreen的深浅色变了、新样式却已经同步过：双屏设备上App在另一块屏时已按那块屏切过，这是合上后mainScreen补发的回调
+            // mainScreen的其余回调照旧处理：样式变了还没同步的，以及只是深浅色以外的颜色外观变了的（如增强对比度）
             return;
         }
         
