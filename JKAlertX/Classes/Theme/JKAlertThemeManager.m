@@ -164,9 +164,9 @@
     // 此时self类型为UIScreen
     if (@available(iOS 13.0, *)) {
         
-        if ((UIScreen *)self != [UIScreen mainScreen]) { return; }
-        
-        BOOL appearanceChanged = [[UIScreen mainScreen].traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection];
+        // 双屏设备上mainScreen不一定是App正在显示的那块屏，所以不再只认mainScreen
+        // 任意一块屏的深浅色变了，都按App所在的屏幕重新读一次；样式没变时主题名不变，不会重复刷新
+        BOOL appearanceChanged = [((UIScreen *)self).traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection];
         
         if (!appearanceChanged) { return; }
         
@@ -174,11 +174,37 @@
     }
 }
 
+/// App所在的屏幕：取App界面场景的屏幕，优先前台活跃的场景，取不到时取mainScreen
+/// 只认UIWindowSceneSessionRoleApplication，避免跟随CarPlay等深浅色独立的屏幕
++ (UIScreen *)currentScreen API_AVAILABLE(ios(13.0)) {
+    
+    UIScreen *screen = nil;
+    
+    for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+        
+        if (![scene isKindOfClass:[UIWindowScene class]] ||
+            ![scene.session.role isEqualToString:UIWindowSceneSessionRoleApplication]) {
+            
+            continue;
+        }
+        
+        UIScreen *sceneScreen = ((UIWindowScene *)scene).screen;
+        
+        if (!sceneScreen) { continue; }
+        
+        screen = sceneScreen;
+        
+        if (UISceneActivationStateForegroundActive == scene.activationState) { break; }
+    }
+    
+    return screen ? screen : [UIScreen mainScreen];
+}
+
 - (void)traitCollectionDidChangeUserInterfaceStyle {
     
     if (@available(iOS 13.0, *)) {
         
-        _userInterfaceStyle = [UIScreen mainScreen].traitCollection.userInterfaceStyle;
+        _userInterfaceStyle = [JKAlertThemeManager currentScreen].traitCollection.userInterfaceStyle;
         
         BOOL isDark = (UIUserInterfaceStyleDark == _userInterfaceStyle);
         
@@ -231,7 +257,7 @@
         
         if (@available(iOS 13.0, *)) {
             
-            _userInterfaceStyle = [UIScreen mainScreen].traitCollection.userInterfaceStyle;
+            _userInterfaceStyle = [JKAlertThemeManager currentScreen].traitCollection.userInterfaceStyle;
             
             self.autoSwitchDarkMode = YES;
             

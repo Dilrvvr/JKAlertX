@@ -1165,9 +1165,28 @@
     
     CGFloat screenHeight = self.superHeight;
     
-    if (self.window) {
+    UIWindow *window = self.window;
+    
+    if (window) {
         
-        screenHeight = CGRectGetHeight(self.window.frame);
+        screenHeight = CGRectGetHeight(window.frame);
+        
+        // 键盘frame是屏幕坐标，窗口原点不在屏幕原点时（分屏、窗口模式、双屏设备的内屏）要换算成窗口坐标
+        UIScreen *screen = window.windowScene.screen ? window.windowScene.screen : window.screen;
+        
+        if (screen) {
+            
+            keyboardFrame = [window convertRect:keyboardFrame fromCoordinateSpace:screen.coordinateSpace];
+            
+            // 窗口底边高于屏幕底边时，键盘高度只算与窗口重叠的部分
+            // 铺满屏幕的窗口不截，与原来的算法一致（键盘frame可能伸出屏幕外，如iPad接实体键盘时）
+            CGFloat screenBottom = CGRectGetMaxY([window convertRect:screen.bounds fromCoordinateSpace:screen.coordinateSpace]);
+            
+            if (screenBottom > screenHeight) {
+                
+                keyboardFrame.size.height = MIN(keyboardFrame.size.height, MAX(0.0, screenHeight - keyboardFrame.origin.y));
+            }
+        }
     }
     
     BOOL isHideKeyboard = (keyboardFrame.origin.y >= screenHeight);
@@ -1197,13 +1216,17 @@
         
     } else { // 弹出键盘
         
-        CGFloat topMargin = JKAlertUtility.statusBarHeight;
+        CGFloat topMargin = [self plainTopMarginWhenKeyboardShow];
+        
+        // 横竖按弹框所在窗口的宽高判断：双屏设备上主屏不一定是App所在的屏幕，窗口也可能比屏幕小
+        // 键盘按窗口弹出，所以不用父视图宽高（父视图可能被旋转或不铺满窗口）；不在窗口上时沿用原判断
+        BOOL isLandscape = window ? (CGRectGetWidth(window.bounds) > CGRectGetHeight(window.bounds)) : [JKAlertUtility isLandscape];
         
         CGFloat maxH = self.superHeight - topMargin - keyboardFrame.size.height - 20.0;
         
         BOOL lockKeyboardMargin = (self.plainKeyboardMargin > 0.0);
         
-        if ([JKAlertUtility isLandscape]) { // 横屏
+        if (isLandscape) { // 横屏
             
             maxH = self.superHeight - 5.0 - keyboardFrame.size.height - 5.0;
             
@@ -1216,7 +1239,7 @@
             
             frame.origin.y = topMargin + (maxH - frame.size.height) * 0.5;
             
-            if ([JKAlertUtility isLandscape]) { // 横屏
+            if (isLandscape) { // 横屏
                 
                 frame.origin.y = 5.0 + (maxH - frame.size.height) * 0.5;
                 
@@ -1238,7 +1261,7 @@
         
         frame = self.alertContentView.frame;
         
-        if ([JKAlertUtility isLandscape]) {
+        if (isLandscape) {
             
             frame.origin.y = 5.0;
             
@@ -1246,11 +1269,11 @@
             
             frame.origin.y = keyboardFrame.origin.y - self.plainKeyboardMargin - frame.size.height;
             
-            frame.origin.y = MAX(frame.origin.y, JKAlertUtility.statusBarHeight);
+            frame.origin.y = MAX(frame.origin.y, topMargin);
             
         } else {
             
-            frame.origin.y = JKAlertUtility.statusBarHeight;
+            frame.origin.y = topMargin;
         }
         
         self.alertContentView.frame = frame;
@@ -1261,6 +1284,24 @@
             [self layoutIfNeeded];
         }];
     }
+}
+
+/// 弹出键盘时plain样式的顶部留白
+/// 与JKAlertUtility.statusBarHeight同一口径，但取弹框自己所在的窗口而不是keyWindow
+- (CGFloat)plainTopMarginWhenKeyboardShow {
+    
+    UIWindow *window = self.window;
+    
+    if (!window) { return JKAlertUtility.statusBarHeight; }
+    
+    CGFloat topInset = window.safeAreaInsets.top;
+    
+    if (JKAlertUtility.isDeviceiPad) {
+        
+        return topInset > 0.0 ? topInset : 24.0;
+    }
+    
+    return topInset;
 }
 
 #pragma mark
